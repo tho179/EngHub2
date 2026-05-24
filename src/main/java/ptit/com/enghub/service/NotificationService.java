@@ -16,7 +16,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
+@Transactional // khi tương tác với repository tự động kiểm tra lỗi, nêếu có lỗi sự tự rollback -> nhưng không ném lỗi nên không biết lôi là gì
 public class NotificationService {
 
     private final NotificationRepository repository;
@@ -47,13 +47,13 @@ public class NotificationService {
     }
 
     public void markAsRead(UUID id) {
-        repository.findById(id).ifPresent(n -> {
-            n.setRead(true);
+        repository.findById(id).ifPresent(n -> { //đọc dữ liệu lên
+            n.setRead(true); // set thay đổi trạng thái
             n.setReadAt(Instant.now());
-            repository.save(n);
+            repository.save(n); // ghi xuống db
         });
-    }
-
+    } // không có cơ chế locking, khi có 2 hoặc nhiều request truyền vào có thể cùng ghi đè -> gây lỗi -> khai báo @Lock cho findById
+    // không có tb lỗi rõ ràng: truyền 1 UUID không ton tai thì hàm sẽ không thực hiện. API ở controller van tra về status 200
     public void markAsReadAll() {
         User user = userService.getCurrentUser();
         repository.markAllAsRead(

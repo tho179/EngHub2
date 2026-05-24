@@ -14,6 +14,7 @@ import ptit.com.enghub.dto.request.aiRequest.*;
 import ptit.com.enghub.dto.response.AiWordResponse;
 import ptit.com.enghub.dto.response.BulkFlashcardResponse;
 import ptit.com.enghub.dto.response.aiResponse.*;
+import ptit.com.enghub.enums.ChatMode;
 
 import java.util.List;
 
@@ -51,7 +52,7 @@ public class AIService {
         return response.getBody();
     }
 
-    public ChatbotResponse sendMessage(String message, String mode) {
+    public ChatbotResponse sendMessage(String message, ChatMode mode) {
 
         ChatbotRequest request = new ChatbotRequest();
         request.setMessage(message);

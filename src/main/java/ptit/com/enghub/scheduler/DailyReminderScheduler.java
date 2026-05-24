@@ -49,7 +49,7 @@ public class DailyReminderScheduler {
 //        }
 //    }
 
-    @Scheduled(cron = "0 0 * * * *", zone = "Asia/Bangkok")
+    @Scheduled(cron = "0 * * * * *", zone = "Asia/Bangkok")
     public void sendDailyReminders() {
 
         LocalTime now = LocalTime.now().withSecond(0).withNano(0);

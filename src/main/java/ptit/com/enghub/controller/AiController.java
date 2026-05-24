@@ -85,4 +85,26 @@ public class AiController {
 
         return aiService.translateWord(request.getWord());
     }
+    public void validateChatMode(String mode) {
+        if (mode == null || mode.isBlank()) {
+            throw new IllegalArgumentException("Chế độ không được để trống");
+        }
+        try {
+            if (!mode.equals("GREETING") && !mode.equals("IELTS_EXAMINER")) {
+                throw new Exception();
+            }
+        } catch (Exception e) {
+            throw new IllegalArgumentException("Chế độ hội thoại không hợp lệ");
+        }
+    }
+
+    public void validateWritingContent(String content) {
+        if (content == null || content.trim().isEmpty()) {
+            throw new IllegalArgumentException("Nội dung bài viết không được để trống");
+        }
+        String[] words = content.trim().split("\\s+");
+        if (words.length < 10) {
+            throw new IllegalArgumentException("Bài viết quá ngắn (tối thiểu 10 từ)");
+        }
+    }
 }
