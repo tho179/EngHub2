@@ -11,6 +11,7 @@ import ptit.com.enghub.dto.response.AiWordResponse;
 import ptit.com.enghub.dto.response.BulkFlashcardResponse;
 import ptit.com.enghub.dto.response.FlashcardResponse;
 import ptit.com.enghub.dto.response.aiResponse.*;
+import ptit.com.enghub.enums.ChatMode;
 import ptit.com.enghub.service.AIService;
 import ptit.com.enghub.service.FlashcardService;
 
@@ -85,15 +86,14 @@ public class AiController {
 
         return aiService.translateWord(request.getWord());
     }
+
     public void validateChatMode(String mode) {
         if (mode == null || mode.isBlank()) {
             throw new IllegalArgumentException("Chế độ không được để trống");
         }
         try {
-            if (!mode.equals("GREETING") && !mode.equals("IELTS_EXAMINER")) {
-                throw new Exception();
-            }
-        } catch (Exception e) {
+            ChatMode.valueOf(mode);
+        } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Chế độ hội thoại không hợp lệ");
         }
     }

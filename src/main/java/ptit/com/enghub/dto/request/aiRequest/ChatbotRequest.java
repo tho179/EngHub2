@@ -10,5 +10,5 @@ import ptit.com.enghub.enums.ChatMode;
 @RequiredArgsConstructor
 public class ChatbotRequest {
     private String message;
-    private ChatMode mode;
+    private String mode;
 }

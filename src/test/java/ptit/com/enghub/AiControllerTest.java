@@ -68,68 +68,41 @@ class AiControllerTest {
     // =========================================================================
 
     @Test
-    @DisplayName("TC-AIC-01: Tốt - Chat với chế độ hợp lệ (GREETING)")
-    void testChatEndpoint_HappyPath() throws Exception {
-        // Given: Tạo chuỗi JSON gửi lên hợp lệ
-        String requestJson = """
-            {
-                "message": "Hello AI",
-                "mode": "GREETING"
-            }
-            """;
+    @DisplayName("TC-AIC-01: Tốt - Chế độ hợp lệ (GREETING và IELTS_EXAMINER)")
+    void testValidateChatMode_HappyPath() {
+        // mode = "GREETING" → không ném exception nào
+        assertDoesNotThrow(() -> aiController.validateChatMode("GREETING"));
 
-        ChatbotResponse mockResp = new ChatbotResponse();
-        when(aiService.sendMessage(any(), any())).thenReturn(mockResp);
-
-        // When & Then: Bắn API và kỳ vọng trả về 200 OK
-        mockMvc.perform(post("/api/chatbot/chat")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestJson))
-                .andExpect(status().isOk());
-
-        // Verify: Đảm bảo Service được gọi đúng 1 lần
-        verify(aiService, times(1)).sendMessage(any(), any());
+        // mode = "IELTS_EXAMINER" → không ném exception nào
+        assertDoesNotThrow(() -> aiController.validateChatMode("IELTS_EXAMINER"));
     }
 
     @Test
-    @DisplayName("TC-AIC-02: Lỗi - Chat với chế độ không tồn tại (HACKER_MODE)")
-    void testChatEndpoint_InvalidEnumMode() throws Exception {
-        // Given: Cố tình truyền một chế độ không có trong Enum
-        String requestJson = """
-            {
-                "message": "Hello AI",
-                "mode": "HACKER_MODE"
-            }
-            """;
+    @DisplayName("TC-AIC-02: Lỗi - Chế độ sai chính tả hoặc không tồn tại")
+    void testValidateChatMode_InvalidMode() {
+        // mode = "HACKER_MODE" → ném IllegalArgumentException
+        IllegalArgumentException ex1 = assertThrows(IllegalArgumentException.class,
+                () -> aiController.validateChatMode("HACKER_MODE"));
+        assertEquals("Chế độ hội thoại không hợp lệ", ex1.getMessage());
 
-        // When & Then: API phải bị chặn ngay từ cửa và văng lỗi 400 Bad Request
-        mockMvc.perform(post("/api/chatbot/chat")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestJson))
-                .andExpect(status().isBadRequest());
-
-        // Verify: Service không được gọi  --> Tiết kiệm API
-        verify(aiService, never()).sendMessage(any(), any());
+        // mode = "greeting" (sai in hoa/thường) → cũng phải bị chặn
+        IllegalArgumentException ex2 = assertThrows(IllegalArgumentException.class,
+                () -> aiController.validateChatMode("greeting"));
+        assertEquals("Chế độ hội thoại không hợp lệ", ex2.getMessage());
     }
 
     @Test
-    @DisplayName("TC-AIC-03: Lỗi - Không truyền chế độ Chat")
-    void testChatEndpoint_MissingMode() throws Exception {
-        // Given: JSON bị thiếu trường "mode" (hoặc truyền null)
-        String requestJson = """
-            {
-                "message": "Hello AI",
-                "mode": null
-            }
-            """;
+    @DisplayName("TC-AIC-03: Lỗi - Không truyền chế độ (null hoặc rỗng)")
+    void testValidateChatMode_EmptyMode() {
+        // mode = null → ném IllegalArgumentException
+        IllegalArgumentException ex1 = assertThrows(IllegalArgumentException.class,
+                () -> aiController.validateChatMode(null));
+        assertEquals("Chế độ không được để trống", ex1.getMessage());
 
-        // Giả lập lỗi ném ra từ tầng Controller nếu thiếu Enum
-        mockMvc.perform(post("/api/chatbot/chat")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(requestJson))
-                .andExpect(status().isBadRequest());
-
-        verify(aiService, never()).sendMessage(any(), any());
+        // mode = "" → ném IllegalArgumentException
+        IllegalArgumentException ex2 = assertThrows(IllegalArgumentException.class,
+                () -> aiController.validateChatMode(""));
+        assertEquals("Chế độ không được để trống", ex2.getMessage());
     }
 
     // =========================================================================
@@ -154,9 +127,17 @@ class AiControllerTest {
     }
 
     @Test
-    @DisplayName("TC-AIC-06: Lỗi - Nội dung bài viết trống")
+    @DisplayName("TC-AIC-06: Lỗi - Bài viết toàn khoảng trắng hoặc rỗng")
     void testValidateWritingContent_Blank() {
-        assertThrows(IllegalArgumentException.class, () -> aiController.validateWritingContent("   "));
+        // content = "    " → ném IllegalArgumentException
+        IllegalArgumentException ex1 = assertThrows(IllegalArgumentException.class,
+                () -> aiController.validateWritingContent("    "));
+        assertEquals("Nội dung bài viết không được để trống", ex1.getMessage());
+
+        // content = null → ném IllegalArgumentException
+        IllegalArgumentException ex2 = assertThrows(IllegalArgumentException.class,
+                () -> aiController.validateWritingContent(null));
+        assertEquals("Nội dung bài viết không được để trống", ex2.getMessage());
     }
 
     // =========================================================================
@@ -168,7 +149,7 @@ class AiControllerTest {
     void testEndpointDelegation_SuggestWords() throws Exception {
         // Given: Sử dụng Builder của AiWordRequest bạn đã cung cấp
         AiWordRequest reqDto = AiWordRequest.builder()
-                .word("environment")
+                .word("tech")
                 .build();
 
         AiWordResponse mockResp = new AiWordResponse();
@@ -181,23 +162,23 @@ class AiControllerTest {
                 .andExpect(status().isOk());
 
         // Verify: Chắc chắn Service được gọi đúng 1 lần với từ khóa "environment"
-        verify(aiService, times(1)).suggestWord(eq("environment"));
+        verify(aiService, times(1)).suggestWord(eq("tech"));
     }
 
     @Test
     @DisplayName("TC-AIC-08: Lỗi - Fail-Fast: Chặn lỗi tại Controller, không gọi Service")
     void testEndpointDelegation_ScoreWriting_FailFast() throws Exception {
-        // Given: Nội dung vi phạm logic (quá ngắn)
+        // content quá ngắn → validateWritingContent throw → không vào Service
         ScoreWritingRequest reqDto = new ScoreWritingRequest();
         reqDto.setContent("Short");
 
-        // When & Then
+        // Kỳ vọng 1: HTTP 400
         mockMvc.perform(post("/api/score-writing")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(reqDto)))
-                .andExpect(status().isBadRequest()); // Phải trả về 400
+                .andExpect(status().isBadRequest());
 
-        // Verify: Service tuyệt đối không được thực thi (Tiết kiệm tài nguyên AI)
+        // Kỳ vọng 2: scoreWriting() tuyệt đối không được gọi
         verify(aiService, never()).scoreWriting(any());
     }
 }

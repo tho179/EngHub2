@@ -6,6 +6,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.client.HttpClientErrorException;
@@ -56,9 +59,7 @@ class AIServiceTest {
     @Test
     @DisplayName("TC-AIS-02: Lỗi - Từ khóa chứa ký tự rác")
     void testSuggestWord_EdgeCase_InvalidChars() {
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> {
-            aiService.suggestWord("!@#$%");
-        });
+        assertThrows(IllegalArgumentException.class, () -> aiService.suggestWord("!@#$%"));
         verify(restTemplate, never()).postForObject(anyString(), any(), any());
     }
 
@@ -70,7 +71,6 @@ class AIServiceTest {
     void testFetchFlashcards_Success() {
         org.springframework.http.ResponseEntity mockEntity = org.springframework.http.ResponseEntity.ok(List.of());
 
-        // SỬA Ở ĐÂY: Dùng đúng ParameterizedTypeReference.class
         doReturn(mockEntity).when(restTemplate).exchange(
                 anyString(),
                 any(org.springframework.http.HttpMethod.class),
@@ -85,8 +85,13 @@ class AIServiceTest {
     @Test
     @DisplayName("TC-AIS-04: Lỗi - AI Provider timeout")
     void testFetchFlashcards_Timeout() {
-        when(restTemplate.exchange(anyString(), any(), any(), ArgumentMatchers.<Class<?>>any()))
-                .thenThrow(new ResourceAccessException("Connection timed out"));
+        doThrow(new ResourceAccessException("timeout"))
+                .when(restTemplate).exchange(
+                        anyString(),
+                        any(HttpMethod.class),
+                        any(HttpEntity.class),
+                        any(ParameterizedTypeReference.class)
+                );
 
         assertThrows(RuntimeException.class, () -> {
             aiService.fetchFlashcards(List.of("apple"));

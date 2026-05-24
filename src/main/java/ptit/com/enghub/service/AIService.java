@@ -52,7 +52,7 @@ public class AIService {
         return response.getBody();
     }
 
-    public ChatbotResponse sendMessage(String message, ChatMode mode) {
+    public ChatbotResponse sendMessage(String message, String mode) {
 
         ChatbotRequest request = new ChatbotRequest();
         request.setMessage(message);
